@@ -128,7 +128,19 @@ app.post("/actions", async (req, res) => {
 // Serve the built frontend if present (npm start builds it first).
 const distDir = join(root, "client", "dist");
 if (existsSync(join(distDir, "index.html"))) {
-  app.use(express.static(distDir));
+  // PWA files need exact types: manifest as application/manifest+json and
+  // the service worker as JavaScript with root scope allowed, no caching.
+  app.use(express.static(distDir, {
+    setHeaders: (res, filePath) => {
+      if (filePath.endsWith("manifest.webmanifest")) {
+        res.setHeader("Content-Type", "application/manifest+json");
+      } else if (filePath.endsWith("sw.js")) {
+        res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+        res.setHeader("Service-Worker-Allowed", "/");
+        res.setHeader("Cache-Control", "no-cache");
+      }
+    },
+  }));
   app.get(/^(?!\/actions|\/health).*/, (_req, res) => {
     res.sendFile(join(distDir, "index.html"));
   });

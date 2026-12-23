@@ -869,7 +869,37 @@ async function seedDemoData(ctx: Ctx, storeId = 1) {
   return { seeded: true };
 }
 
+const lockStateResponse = z.object({
+  settings: z.object({ shopName: z.string(), pinsChanged: z.boolean() }),
+  currentStoreId: z.number(),
+  stores: z.array(z.object({
+    id: z.number(), name: z.string(), address: z.string(), isDemo: z.boolean(),
+  })),
+});
+
 export const Actions = {
+  getLockState: defineAction({
+    description: "Returns only PIN lock-screen metadata (shop/store names and whether demo PINs are active). No shop data.",
+    request: z.object({ storeId: z.number().int().positive().max(100000).optional() }),
+    response: lockStateResponse,
+    async handler(ctx, args): Promise<z.infer<typeof lockStateResponse>> {
+      const db = ctx.db<typeof schema>();
+      const storeRows = await db.select().from(schema.stores).orderBy(asc(schema.stores.id));
+      const settingMap = await readSettings(ctx);
+      const currentStore = storeRows.find((st) => st.id === args.storeId) ?? storeRows[0];
+      return {
+        settings: {
+          shopName: currentStore?.name || settingMap.get("shopName") || "General Store",
+          pinsChanged: settingMap.get("pinsChanged") === "1",
+        },
+        currentStoreId: currentStore?.id ?? 1,
+        stores: storeRows.map((st) => ({
+          id: st.id, name: st.name, address: st.address, isDemo: st.isDemo === 1,
+        })),
+      };
+    },
+  }),
+
   getState: defineAction({
     description: "Returns live inventory state: products, suppliers, bills, stock movements, dashboard summary, 7-day sales and top products.",
     request: z.object({ ...authField }),

@@ -2,7 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { setupPwa } from "./pwa";
 import "./theme.css";
+
+// Installable-app setup: manifest, icons, Apple home-screen meta,
+// service worker and install-prompt capture.
+setupPwa();
 
 const queryClient = new QueryClient();
 

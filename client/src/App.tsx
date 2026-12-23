@@ -12,6 +12,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { api, type ApiResponse } from "./api";
 import { AdvanceTab, FestivalPanel, GstPanel, LoyaltyPanel, type Role } from "./Advance";
 import { AiPackTab } from "./AiPack";
+import { InstallAppBanner } from "./pwa";
 
 const FIELDS = actionFields<typeof Actions>();
 type State = ApiResponse<typeof api, "getState">;
@@ -148,9 +149,21 @@ const emptyProductForm: ProductForm = { name: "", category: "Grocery", sku: "", 
 
 export function App() {
   const queryClient = useQueryClient();
+  const [role, setRole] = useState<Role | null>(() => {
+    try { const r = sessionStorage.getItem("shop-role"); return r === "owner" || r === "cashier" ? r : null; } catch { return null; }
+  });
+  // Before PIN unlock only lock-screen metadata is loaded. Shop data
+  // (getState) is requested only with a verified staff session.
+  const lockState = useQuery({
+    queryKey: ["lock-state"],
+    queryFn: () => api.getLockState({}),
+    enabled: !role,
+    refetchInterval: 30000,
+  });
   const state = useQuery({
     queryKey: ["state"],
     queryFn: () => api.getState({}),
+    enabled: !!role,
     refetchInterval: 3000,
     refetchOnWindowFocus: true,
   });
@@ -184,9 +197,6 @@ export function App() {
   const [supplierForm, setSupplierForm] = useState({ name: "", phone: "", address: "", category: "Grocery" });
   const [confirm, setConfirm] = useState<{ title: string; body: string; actionLabel: string; run: () => void } | null>(null);
   const [flashed, setFlashed] = useState<Set<number>>(new Set());
-  const [role, setRole] = useState<Role | null>(() => {
-    try { const r = sessionStorage.getItem("shop-role"); return r === "owner" || r === "cashier" ? r : null; } catch { return null; }
-  });
   const [pointsToRedeem, setPointsToRedeem] = useState("");
   const [voiceText, setVoiceText] = useState("");
   const [globalSearch, setGlobalSearch] = useState("");
@@ -461,6 +471,21 @@ export function App() {
     : nav;
   const isOwner = role === "owner";
 
+  if (!role) {
+    if (lockState.isPending) {
+      return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-[var(--text)]"><p className="font-display text-lg font-bold">Loading…</p></div>;
+    }
+    if (lockState.error || !lockState.data) {
+      return (
+        <div className="grid min-h-screen place-items-center bg-[var(--bg)] px-4 text-center text-[var(--text)]">
+          <div><p className="font-display text-xl font-bold">Could not load data</p>
+          <button type="button" className={`${btnPrimary} mt-4`} onClick={() => lockState.refetch()}><RefreshCw size={16} /> Try again</button></div>
+        </div>
+      );
+    }
+    return <PinLock shopName={lockState.data.settings.shopName} pinsChanged={lockState.data.settings.pinsChanged} stores={lockState.data.stores} currentStoreId={lockState.data.currentStoreId}
+      onUnlock={(r, token, storeId) => { setRole(r); try { sessionStorage.setItem("shop-role", r); sessionStorage.setItem("shop-auth", token); localStorage.setItem("shop-store-id", String(storeId)); } catch { /* ignore */ } setTab("dashboard"); void queryClient.invalidateQueries({ queryKey: ["state"] }); }} />;
+  }
   if (state.isPending) {
     return <div className="grid min-h-screen place-items-center bg-[var(--bg)] text-[var(--text)]"><p className="font-display text-lg font-bold">Loading shop data…</p></div>;
   }
@@ -533,11 +558,6 @@ export function App() {
     a.href = url; a.download = `${b.billNo}.txt`; a.click();
     URL.revokeObjectURL(url);
     setNotice(`${b.billNo} receipt downloaded. You can print this file.`);
-  }
-
-  if (!role) {
-    return <PinLock shopName={data.settings.shopName} pinsChanged={data.settings.pinsChanged} stores={data.stores} currentStoreId={data.currentStoreId}
-      onUnlock={(r, token, storeId) => { setRole(r); try { sessionStorage.setItem("shop-role", r); sessionStorage.setItem("shop-auth", token); localStorage.setItem("shop-store-id", String(storeId)); } catch { /* ignore */ } setTab("dashboard"); void state.refetch(); }} />;
   }
 
   return (
@@ -702,6 +722,8 @@ export function App() {
               </span>
             </div>
           </header>
+
+          <InstallAppBanner />
 
           {notice ? (
             <div role="status" className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#0e7c5b]/30 bg-[#e9f5f0] px-4 py-3 text-sm font-medium text-[#0a5c42]">
@@ -1988,6 +2010,7 @@ export function App() {
             <li><strong className="text-[#0a2a52]">Billing:</strong> search or scan an item in the Billing panel, choose UPI / Cash / Card, then Print Bill or WhatsApp Bill.</li>
             <li><strong className="text-[#0a2a52]">Stores:</strong> switch stores from the store pill at the top. Add up to 100 stores in Operations → Stores.</li>
             <li><strong className="text-[#0a2a52]">Settings:</strong> shop name, UPI ID, staff PINs, backup and full source code are in Operations.</li>
+            <li><strong className="text-[#0a2a52]">Install app:</strong> tap Install App on the mobile banner, or open Operations → Install App on Mobile. On iPhone: Safari Share → Add to Home Screen. On Android: Install App, or Chrome menu → Install app.</li>
             <li><strong className="text-[#0a2a52]">Demo data:</strong> this shop is loaded with clearly labelled demo data. Replace it with your real products before shop use.</li>
           </ul>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -2172,7 +2195,7 @@ function UpiQr({ upiId, shopName, amountPaise, note }: { upiId: string; shopName
   );
 }
 
-function PinLock({ shopName, pinsChanged, stores, currentStoreId, onUnlock }: { shopName: string; pinsChanged: boolean; stores: State["stores"]; currentStoreId: number; onUnlock: (role: Role, token: string, storeId: number) => void }) {
+function PinLock({ shopName, pinsChanged, stores, currentStoreId, onUnlock }: { shopName: string; pinsChanged: boolean; stores: { id: number; name: string; address: string }[]; currentStoreId: number; onUnlock: (role: Role, token: string, storeId: number) => void }) {
   const [selectedRole, setSelectedRole] = useState<Role>("owner");
   const [selectedStoreId, setSelectedStoreId] = useState<number>(() => {
     try { return Number(localStorage.getItem("shop-store-id")) || currentStoreId; } catch { return currentStoreId; }
@@ -2204,6 +2227,7 @@ function PinLock({ shopName, pinsChanged, stores, currentStoreId, onUnlock }: { 
         </div>
         <h1 className="font-display mt-5 text-[22px] font-semibold leading-tight">{shopName}</h1>
         <p className="mt-1.5 text-sm leading-relaxed text-[var(--dim)]">Inventory &amp; billing software. Sign in with your staff PIN to continue. <span className="ml-1 rounded bg-[#b96a00]/12 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-[#8a5200]">DEMO DATA</span></p>
+        <InstallAppBanner />
         <div className="mt-5 grid grid-cols-2 gap-2" role="group" aria-label="Select staff role">
           {(["owner", "cashier"] as Role[]).map((r) => (
             <button key={r} type="button" aria-pressed={selectedRole === r}

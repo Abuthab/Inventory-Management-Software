@@ -125,3 +125,18 @@ for demo/testing.
   a developer plugs in the real production stack.
 - Data backup: use Operations → Backup in the app, and/or copy the
   `data/inventory.db` file to a safe place.
+
+
+## Install on mobile (app icon on home screen)
+
+After `npm start`, open the software on the phone browser (same Wi-Fi,
+using the laptop's address) or on any HTTPS hosting of this build:
+
+- **Android / Chrome:** tap **Install App** in the banner, or Chrome menu →
+  **Install app**.
+- **iPhone / Safari:** tap **Share → Add to Home Screen**.
+
+A **StockPro** icon appears on the home screen and opens full-screen like
+an app. Live stock/billing data still comes from the server, so the laptop
+(or hosting) must be running and reachable; offline shows a clear offline
+message instead of old data.

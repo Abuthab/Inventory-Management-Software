@@ -11,6 +11,7 @@ import type { Actions } from "../../server/src/actions";
 
 const FIELDS = actionFields<typeof Actions>();
 import { api, type ApiResponse } from "./api";
+import { InstallAppPanel } from "./pwa";
 
 type State = ApiResponse<typeof api, "getState">;
 export type Role = "owner" | "cashier";
@@ -294,6 +295,7 @@ export function AdvanceTab({ data, role, onLock, succeed, fail, confirmAction, o
   return (
     <div className="mt-5 space-y-5">
       <StoresPanel data={data} onSwitchStore={onSwitchStore} succeed={succeed} fail={fail} confirmAction={confirmAction} />
+      <InstallAppPanel />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
           { label: "Supplier Balance Due", value: money(data.summary.supplierBalancePaise), sub: "Payable to all suppliers", icon: <Wallet size={20} /> },
