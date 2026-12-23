@@ -1,0 +1,103 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px; --text-xs--line-height: 16px;
+  --text-sm: 14px; --text-sm--line-height: 20px;
+  --text-base: 16px; --text-base--line-height: 24px;
+  --text-lg: 18px; --text-lg--line-height: 28px;
+  --text-xl: 20px; --text-xl--line-height: 28px;
+  --text-2xl: 24px; --text-2xl--line-height: 32px;
+  --text-3xl: 30px; --text-3xl--line-height: 36px;
+  --text-4xl: 36px; --text-4xl--line-height: 40px;
+  --text-5xl: 48px; --text-5xl--line-height: 52px;
+}
+
+/* StockPro preview theme: deep navy rail, white cards, light grey-blue background, blue/green accents with a restrained
+   green for positive/live states. Kept light in both system modes so the
+   software reads like polished commercial SaaS on any device. */
+:root {
+  color-scheme: light;
+  --bg: #f2f5fa;
+  --surface: #ffffff;
+  --surface2: #eef2f8;
+  --text: #0a2a52;
+  --dim: #64748f;
+  --border: #e1e8f2;
+  --accent: #0a3d7c;
+  --accent2: #0e7c5b;
+  --danger: #bf2a3f;
+  --warn: #b96a00;
+  --on-accent: #ffffff;
+  --radius: 12px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface2);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light;
+    --bg: #f2f5fa; --surface: #ffffff; --surface2: #eef2f8;
+    --text: #0a2a52; --dim: #64748f; --border: #e1e8f2;
+    --accent: #0a3d7c; --on-accent: #ffffff;
+  }
+}
+body {
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+.font-display {
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: -0.015em;
+}
+/* Navy desktop sidebar: re-scope the tokens so shared components adapt. */
+.pro-sidebar {
+  --text: #f2f6fb;
+  --dim: #a7bcd6;
+  --surface: #173a66;
+  --surface2: #1e4472;
+  --border: #2a4f7e;
+  --accent: #ffffff;
+  --on-accent: #102a4c;
+}
+button, a { transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid #205e9e;
+  outline-offset: 2px;
+}
+::selection { background: #c9dcf2; }
+@keyframes livePulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+.live-dot { animation: livePulse 1.8s ease-in-out infinite; }
+@keyframes flashIn { from { background: rgba(14,124,91,.16);} to { background: transparent;} }
+.flash { animation: flashIn 1.2s ease-out; }
+input, select, textarea { color-scheme: light; }
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+}
+@media print {
+  body { background: #ffffff; }
+  nav, aside, header { display: none !important; }
+}
+
+/* Widget paints its own white surface in both host modes; keep its text
+   navy/grey so it stays readable when the host is in dark mode. */
+.widget-frame {
+  color-scheme: light;
+  --text: #0a2a52;
+  --dim: #64748f;
+  --space-muted: #5d6f86;
+  --space-border: #d6dfea;
+  --space-accent: #173a66;
+  --space-surface: #ffffff;
+}
+.widget-frame[data-widget-surface="true"] {
+  --widget-ok: #0b6e4f;
+  --widget-warn: #8a5200;
+  --widget-alert: #a61e33;
+  --widget-neutral: #5d6f86;
+}
